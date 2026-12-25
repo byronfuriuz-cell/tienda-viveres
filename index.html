@@ -266,21 +266,31 @@
       .pos-grid { grid-template-columns: 1fr; }
     }
 
-    #estado-venta {
-      margin-top: 14px;
-      padding: 12px;
+    #estado-venta, #estado-autollenado {
+      margin-top: 12px;
+      padding: 11px 12px;
       border-radius: 8px;
+      font-weight: 600;
+      display: none;
+      font-size: 0.9rem;
+    }
+
+    #estado-venta {
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.35);
       color: #6ee7b7;
-      font-weight: 600;
-      display: none;
     }
 
     #estado-venta.error {
       background: rgba(244, 63, 94, 0.14);
       border-color: rgba(244, 63, 94, 0.45);
       color: #fda4af;
+    }
+
+    #estado-autollenado {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
     }
 
     #lista-alertas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
@@ -331,19 +341,20 @@
       <form id="form-producto" class="grid-form">
         <div class="input-group">
           <input id="codigo" placeholder="Código de barras" />
-          <button type="button" class="btn-secondary" title="Escanear con cámara" onclick="abrirCamara('inventario')">📷</button>
+          <button type="button" class="btn-secondary" title="Escanear y autocompletar" onclick="abrirCamara('inventario')">📷</button>
         </div>
         <input id="nombre" placeholder="Nombre del producto" required />
         <input id="categoria" placeholder="Categoría (víveres, bebidas...)" />
         <input id="compra" type="number" step="0.01" placeholder="Precio compra ($)" required />
         <input id="venta" type="number" step="0.01" placeholder="Precio venta ($)" required />
-        <input id="stock" type="number" placeholder="Stock actual" required />
+        <input id="stock" type="number" placeholder="Stock actual (manual)" required />
         <input id="minimo" type="number" value="5" placeholder="Stock mínimo" required />
         <div class="form-actions">
           <button type="submit" id="btn-guardar-producto" class="btn-primary">Guardar producto</button>
           <button type="button" id="btn-cancelar-edicion" class="btn-danger" style="display:none;" onclick="cancelarEdicion()">Cancelar</button>
         </div>
       </form>
+      <div id="estado-autollenado"></div>
 
       <div class="toolbar">
         <input id="buscador" type="text" placeholder="Buscar por nombre, categoría o código..." oninput="renderizarInventario()" />
@@ -432,6 +443,89 @@
       { codigo_barras: 'PIFO-015', nombre: 'Papel higiénico (4 rollos)', categoria: 'limpieza', precio_compra: 1.40, precio_venta: 1.90, stock_actual: 12, stock_minimo: 4 },
       { codigo_barras: 'PIFO-016', nombre: 'Jabón de baño unidad', categoria: 'cuidado personal', precio_compra: 0.60, precio_venta: 0.85, stock_actual: 20, stock_minimo: 5 }
     ];
+
+    // Base local de códigos de barras para autocompletar al registrar con cámara
+    const CATALOGO_CODIGOS_BARRAS = {
+      '856888': { nombre: 'Pasta dental estándar', categoria: 'cuidado personal', precio_compra: 1.20, precio_venta: 1.65, stock_minimo: 5 },
+      '7861000100115': { nombre: 'Leche entera funda 1 L', categoria: 'lácteos', precio_compra: 0.88, precio_venta: 1.10, stock_minimo: 6 },
+      '7861000200105': { nombre: 'Atún en aceite 170 g', categoria: 'enlatados', precio_compra: 1.25, precio_venta: 1.65, stock_minimo: 5 },
+      '7501035901122': { nombre: 'Pasta dental Colgate 75 ml', categoria: 'cuidado personal', precio_compra: 1.15, precio_venta: 1.60, stock_minimo: 5 }
+    };
+
+    function estimarPreciosPorCategoria(categoriaRaw) {
+      const cat = (categoriaRaw || '').toLowerCase();
+      if (cat.includes('cuidado') || cat.includes('higiene') || cat.includes('dental')) return { compra: 1.20, venta: 1.65, minimo: 5 };
+      if (cat.includes('limpieza')) return { compra: 1.10, venta: 1.45, minimo: 4 };
+      if (cat.includes('bebida') || cat.includes('agua') || cat.includes('gaseosa')) return { compra: 0.40, venta: 0.65, minimo: 6 };
+      if (cat.includes('lácteo') || cat.includes('lacteo')) return { compra: 1.10, venta: 1.45, minimo: 5 };
+      if (cat.includes('enlatado') || cat.includes('conserva')) return { compra: 1.25, venta: 1.65, minimo: 5 };
+      return { compra: 1.00, venta: 1.35, minimo: 5 };
+    }
+
+    function mostrarAutollenado(texto) {
+      const el = document.getElementById('estado-autollenado');
+      el.style.display = 'block';
+      el.textContent = texto;
+    }
+
+    async function autocompletarDesdeCodigo(codigo) {
+      const limpio = (codigo || '').trim();
+      if (!limpio) return;
+
+      // 1. Buscar en inventario ya cargado
+      const existente = productosCache.find(p => (p.codigo_barras || '').toLowerCase() === limpio.toLowerCase());
+      if (existente) {
+        cargarEnFormulario(existente.id);
+        mostrarAutollenado(`Código ${limpio} ya existe en tu inventario: se cargó "${existente.nombre}" para editar.`);
+        return;
+      }
+
+      // 2. Buscar en base local de códigos de barras
+      const local = CATALOGO_CODIGOS_BARRAS[limpio];
+      if (local) {
+        document.getElementById('nombre').value = local.nombre;
+        document.getElementById('categoria').value = local.categoria;
+        document.getElementById('compra').value = local.precio_compra;
+        document.getElementById('venta').value = local.precio_venta;
+        document.getElementById('minimo').value = local.stock_minimo;
+        if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
+        mostrarAutollenado(`Autocompletado desde base local (${limpio}). Revisa y ajusta el stock manual antes de guardar.`);
+        return;
+      }
+
+      // 3. Consultar Open Food Facts como respaldo
+      mostrarAutollenado(`Buscando información del código ${limpio}...`);
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(limpio)}.json`);
+        const data = await res.json();
+        if (data && data.status === 1 && data.product) {
+          const prod = data.product;
+          const nombreOff = (prod.product_name_es || prod.product_name || prod.brands || '').trim();
+          const catOff = ((prod.categories_tags && prod.categories_tags[0]) || 'víveres')
+            .replace(/^[a-z]{2}:/, '')
+            .replace(/-/g, ' ');
+          const estimados = estimarPreciosPorCategoria(catOff);
+
+          if (nombreOff) document.getElementById('nombre').value = nombreOff;
+          document.getElementById('categoria').value = catOff || 'víveres';
+          document.getElementById('compra').value = estimados.compra;
+          document.getElementById('venta').value = estimados.venta;
+          document.getElementById('minimo').value = estimados.minimo;
+          if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
+          mostrarAutollenado(`Datos obtenidos para ${limpio}. Precios estimados para Pifo: ingresa el stock manual y guarda.`);
+          return;
+        }
+      } catch (e) {
+      }
+
+      const estimados = estimarPreciosPorCategoria('');
+      if (!document.getElementById('categoria').value) document.getElementById('categoria').value = 'víveres';
+      if (!document.getElementById('compra').value) document.getElementById('compra').value = estimados.compra;
+      if (!document.getElementById('venta').value) document.getElementById('venta').value = estimados.venta;
+      if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
+      document.getElementById('nombre').focus();
+      mostrarAutollenado(`Código ${limpio} sin ficha pública: se dejaron precios base y stock en 10. Escribe el nombre y guarda.`);
+    }
 
     function escaparHtml(texto) {
       return String(texto ?? '')
@@ -532,12 +626,14 @@
         });
     }
 
-    async function cargarProductos() {
+    async function cargarProductos(seleccionarId = null) {
+      const select = document.getElementById('select-producto');
+      const idObjetivo = seleccionarId || select.value;
+
       const { data, error } = await db.from('productos').select('*').order('nombre');
       if (error) return alert('Error cargando inventario: ' + error.message);
       productosCache = data || [];
 
-      const select = document.getElementById('select-producto');
       const alertas = document.getElementById('lista-alertas');
       select.innerHTML = '';
       alertas.innerHTML = '';
@@ -558,6 +654,10 @@
           alertas.innerHTML += `<li><strong>${escaparHtml(p.nombre)}</strong>: quedan <b>${p.stock_actual}</b> unidades (mínimo ${p.stock_minimo})</li>`;
         }
       });
+
+      if (idObjetivo && productosCache.some(p => String(p.id) === String(idObjetivo))) {
+        select.value = idObjetivo;
+      }
 
       if (!totalAlertas) {
         alertas.innerHTML = '<li style="background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.35);">Todo el stock está por encima del mínimo.</li>';
@@ -634,8 +734,11 @@
             estadoCam.textContent = `Código detectado: ${codigoLimpio}`;
             await cerrarCamara();
             if (modoCamara === 'inventario') {
+              editandoId = null;
+              document.getElementById('btn-guardar-producto').textContent = 'Guardar producto';
+              document.getElementById('btn-cancelar-edicion').style.display = 'none';
               document.getElementById('codigo').value = codigoLimpio;
-              document.getElementById('nombre').focus();
+              await autocompletarDesdeCodigo(codigoLimpio);
             } else {
               await procesarCodigoEscaneado(codigoLimpio);
             }
@@ -694,14 +797,14 @@
         const { error } = await db.from('productos').update(payload).eq('id', editandoId);
         if (error) return alert('Error al actualizar: ' + error.message);
         cancelarEdicion();
+        await cargarProductos();
       } else {
-        const { error } = await db.from('productos').insert(payload);
+        const { data, error } = await db.from('productos').insert(payload).select().single();
         if (error) return alert('Error al guardar: ' + error.message);
         e.target.reset();
         document.getElementById('minimo').value = 5;
+        await cargarProductos(data?.id || null);
       }
-
-      await cargarProductos();
     });
 
     async function registrarVenta(idForzado = null) {
@@ -743,7 +846,7 @@
       if (errStock) return alert('Error actualizando stock: ' + errStock.message);
 
       mostrarEstado(`Venta registrada: ${cantidad} x ${prod.nombre} ($${total.toFixed(2)}) — Nuevo stock: ${nuevoStock}`);
-      await cargarProductos();
+      await cargarProductos(prod.id);
     }
 
     cargarProductos();
