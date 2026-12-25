@@ -125,6 +125,20 @@
 
     h2 { margin-top: 0; font-size: 1.15rem; color: #fff; }
 
+    .ia-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .ia-bar input { flex: 1 1 220px; min-width: 180px; }
+
     form.grid-form {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -206,7 +220,7 @@
     }
 
     .btn-secondary {
-      padding: 7px 12px;
+      padding: 8px 12px;
       border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 8px;
       background: rgba(56, 189, 248, 0.1);
@@ -220,7 +234,7 @@
     .btn-secondary:hover { background: rgba(56, 189, 248, 0.2); }
 
     .btn-danger {
-      padding: 7px 12px;
+      padding: 8px 12px;
       border: 1px solid rgba(244, 63, 94, 0.45);
       border-radius: 8px;
       background: rgba(244, 63, 94, 0.14);
@@ -281,7 +295,7 @@
       color: #6ee7b7;
     }
 
-    #estado-venta.error {
+    #estado-venta.error, #estado-autollenado.error {
       background: rgba(244, 63, 94, 0.14);
       border-color: rgba(244, 63, 94, 0.45);
       color: #fda4af;
@@ -312,7 +326,7 @@
   <div class="container">
     <header>
       <h1>TIENDA VIVERESÍA</h1>
-      <span class="badge-loc">● Pifo, Ecuador // POS + Código de Barras</span>
+      <span class="badge-loc">● Pifo, Quito // POS + Foto IA</span>
     </header>
 
     <div class="kpis">
@@ -338,10 +352,18 @@
 
     <section id="vista-inventario" class="card">
       <h2 id="titulo-form-producto">Nuevo producto</h2>
+
+      <div class="ia-bar">
+        <input id="gemini-key" type="password" placeholder="API Key gratis de Google AI Studio (se guarda solo en este celular)" />
+        <button type="button" class="btn-secondary" onclick="guardarApiKey()">Guardar clave</button>
+        <button type="button" id="btn-foto-ia" class="btn-primary" onclick="dispararFotoIA()">📸 Foto IA (Quito)</button>
+        <input id="input-foto-ia" type="file" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoIA(event)" />
+      </div>
+
       <form id="form-producto" class="grid-form">
         <div class="input-group">
           <input id="codigo" placeholder="Código de barras" />
-          <button type="button" class="btn-secondary" title="Escanear y autocompletar" onclick="abrirCamara('inventario')">📷</button>
+          <button type="button" class="btn-secondary" title="Escanear código" onclick="abrirCamara('inventario')">📷</button>
         </div>
         <input id="nombre" placeholder="Nombre del producto" required />
         <input id="categoria" placeholder="Categoría (víveres, bebidas...)" />
@@ -417,6 +439,8 @@
   <script>
     const SUPABASE_URL = 'https://rckpiohvubvgsutafbpb.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OjUacUTsIug8MjnL0y9d4A_7mJr9sjT';
+    const GEMINI_MODEL = 'gemini-2.5-flash';
+    const STORAGE_KEY_GEMINI = 'viveresia_gemini_key';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let productosCache = [];
@@ -444,87 +468,137 @@
       { codigo_barras: 'PIFO-016', nombre: 'Jabón de baño unidad', categoria: 'cuidado personal', precio_compra: 0.60, precio_venta: 0.85, stock_actual: 20, stock_minimo: 5 }
     ];
 
-    // Base local de códigos de barras para autocompletar al registrar con cámara
-    const CATALOGO_CODIGOS_BARRAS = {
-      '856888': { nombre: 'Pasta dental estándar', categoria: 'cuidado personal', precio_compra: 1.20, precio_venta: 1.65, stock_minimo: 5 },
-      '7861000100115': { nombre: 'Leche entera funda 1 L', categoria: 'lácteos', precio_compra: 0.88, precio_venta: 1.10, stock_minimo: 6 },
-      '7861000200105': { nombre: 'Atún en aceite 170 g', categoria: 'enlatados', precio_compra: 1.25, precio_venta: 1.65, stock_minimo: 5 },
-      '7501035901122': { nombre: 'Pasta dental Colgate 75 ml', categoria: 'cuidado personal', precio_compra: 1.15, precio_venta: 1.60, stock_minimo: 5 }
-    };
-
-    function estimarPreciosPorCategoria(categoriaRaw) {
-      const cat = (categoriaRaw || '').toLowerCase();
-      if (cat.includes('cuidado') || cat.includes('higiene') || cat.includes('dental')) return { compra: 1.20, venta: 1.65, minimo: 5 };
-      if (cat.includes('limpieza')) return { compra: 1.10, venta: 1.45, minimo: 4 };
-      if (cat.includes('bebida') || cat.includes('agua') || cat.includes('gaseosa')) return { compra: 0.40, venta: 0.65, minimo: 6 };
-      if (cat.includes('lácteo') || cat.includes('lacteo')) return { compra: 1.10, venta: 1.45, minimo: 5 };
-      if (cat.includes('enlatado') || cat.includes('conserva')) return { compra: 1.25, venta: 1.65, minimo: 5 };
-      return { compra: 1.00, venta: 1.35, minimo: 5 };
+    function cargarApiKeyGuardada() {
+      const guardada = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
+      if (guardada) {
+        document.getElementById('gemini-key').value = guardada;
+      }
     }
 
-    function mostrarAutollenado(texto) {
-      const el = document.getElementById('estado-autollenado');
-      el.style.display = 'block';
-      el.textContent = texto;
+    function guardarApiKey() {
+      const key = document.getElementById('gemini-key').value.trim();
+      if (!key) {
+        localStorage.removeItem(STORAGE_KEY_GEMINI);
+        mostrarAutollenado('Clave borrada de este navegador.', false);
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY_GEMINI, key);
+      mostrarAutollenado('Clave guardada solo en este celular. Ya puedes usar 📸 Foto IA (Quito).', false);
     }
 
-    async function autocompletarDesdeCodigo(codigo) {
-      const limpio = (codigo || '').trim();
-      if (!limpio) return;
+    function dispararFotoIA() {
+      const key = document.getElementById('gemini-key').value.trim() || localStorage.getItem(STORAGE_KEY_GEMINI) || '';
+      if (!key) {
+        mostrarAutollenado('Pega primero tu API key gratuita de Google AI Studio y pulsa Guardar clave.', true);
+        document.getElementById('gemini-key').focus();
+        return;
+      }
+      document.getElementById('input-foto-ia').click();
+    }
 
-      // 1. Buscar en inventario ya cargado
-      const existente = productosCache.find(p => (p.codigo_barras || '').toLowerCase() === limpio.toLowerCase());
-      if (existente) {
-        cargarEnFormulario(existente.id);
-        mostrarAutollenado(`Código ${limpio} ya existe en tu inventario: se cargó "${existente.nombre}" para editar.`);
+    function comprimirImagenBase64(file, maxWidth = 900) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            resolve(dataUrl.split(',')[1]);
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function procesarFotoIA(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const apiKey = document.getElementById('gemini-key').value.trim() || localStorage.getItem(STORAGE_KEY_GEMINI) || '';
+      if (!apiKey) {
+        mostrarAutollenado('Falta la API key de Gemini.', true);
         return;
       }
 
-      // 2. Buscar en base local de códigos de barras
-      const local = CATALOGO_CODIGOS_BARRAS[limpio];
-      if (local) {
-        document.getElementById('nombre').value = local.nombre;
-        document.getElementById('categoria').value = local.categoria;
-        document.getElementById('compra').value = local.precio_compra;
-        document.getElementById('venta').value = local.precio_venta;
-        document.getElementById('minimo').value = local.stock_minimo;
-        if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
-        mostrarAutollenado(`Autocompletado desde base local (${limpio}). Revisa y ajusta el stock manual antes de guardar.`);
-        return;
-      }
+      const btn = document.getElementById('btn-foto-ia');
+      btn.disabled = true;
+      btn.textContent = 'Analizando...';
+      mostrarAutollenado('Identificando producto y estimando precios en Quito, Ecuador...', false);
 
-      // 3. Consultar Open Food Facts como respaldo
-      mostrarAutollenado(`Buscando información del código ${limpio}...`);
       try {
-        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(limpio)}.json`);
+        const base64Data = await comprimirImagenBase64(file);
+        const prompt = [
+          'Eres un asistente de inventario para una tienda de víveres y abarrotes en Quito / Pifo, Ecuador (USD).',
+          'Analiza la foto del producto y responde ÚNICAMENTE con un JSON válido (sin markdown ni texto extra) con estas claves:',
+          '{"nombre":"marca + producto + presentación","categoria":"víveres|lácteos|bebidas|enlatados|snacks|limpieza|cuidado personal|general","precio_compra_estimado":0.00,"precio_venta_estimado":0.00,"stock_minimo":5}',
+          'Usa precios de referencia realistas de distribuidora y detalle en Quito.'
+        ].join(' ');
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                ]
+              }]
+            })
+          }
+        );
+
         const data = await res.json();
-        if (data && data.status === 1 && data.product) {
-          const prod = data.product;
-          const nombreOff = (prod.product_name_es || prod.product_name || prod.brands || '').trim();
-          const catOff = ((prod.categories_tags && prod.categories_tags[0]) || 'víveres')
-            .replace(/^[a-z]{2}:/, '')
-            .replace(/-/g, ' ');
-          const estimados = estimarPreciosPorCategoria(catOff);
-
-          if (nombreOff) document.getElementById('nombre').value = nombreOff;
-          document.getElementById('categoria').value = catOff || 'víveres';
-          document.getElementById('compra').value = estimados.compra;
-          document.getElementById('venta').value = estimados.venta;
-          document.getElementById('minimo').value = estimados.minimo;
-          if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
-          mostrarAutollenado(`Datos obtenidos para ${limpio}. Precios estimados para Pifo: ingresa el stock manual y guarda.`);
-          return;
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
         }
-      } catch (e) {
-      }
 
-      const estimados = estimarPreciosPorCategoria('');
-      if (!document.getElementById('categoria').value) document.getElementById('categoria').value = 'víveres';
-      if (!document.getElementById('compra').value) document.getElementById('compra').value = estimados.compra;
-      if (!document.getElementById('venta').value) document.getElementById('venta').value = estimados.venta;
-      if (!document.getElementById('stock').value) document.getElementById('stock').value = 10;
-      document.getElementById('nombre').focus();
-      mostrarAutollenado(`Código ${limpio} sin ficha pública: se dejaron precios base y stock en 10. Escribe el nombre y guarda.`);
+        const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const limpio = texto.replace(/```json|```/gi, '').trim();
+        const parsed = JSON.parse(limpio);
+
+        editandoId = null;
+        document.getElementById('btn-guardar-producto').textContent = 'Guardar producto';
+        document.getElementById('btn-cancelar-edicion').style.display = 'none';
+
+        if (parsed.nombre) document.getElementById('nombre').value = parsed.nombre;
+        if (parsed.categoria) document.getElementById('categoria').value = parsed.categoria;
+        if (Number.isFinite(Number(parsed.precio_compra_estimado))) {
+          document.getElementById('compra').value = Number(parsed.precio_compra_estimado).toFixed(2);
+        }
+        if (Number.isFinite(Number(parsed.precio_venta_estimado))) {
+          document.getElementById('venta').value = Number(parsed.precio_venta_estimado).toFixed(2);
+        }
+        if (Number.isFinite(Number(parsed.stock_minimo))) {
+          document.getElementById('minimo').value = Number(parsed.stock_minimo);
+        }
+        if (!document.getElementById('stock').value) {
+          document.getElementById('stock').value = 10;
+        }
+
+        document.getElementById('stock').focus();
+        mostrarAutollenado(
+          `Listo: "${parsed.nombre || 'Producto'}" (${parsed.categoria || 'general'}) con precios estimados de Quito. Confirma el stock manual y guarda.`,
+          false
+        );
+      } catch (err) {
+        mostrarAutollenado('No se pudo analizar la foto: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📸 Foto IA (Quito)';
+      }
     }
 
     function escaparHtml(texto) {
@@ -533,6 +607,13 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function mostrarAutollenado(texto, esError = false) {
+      const el = document.getElementById('estado-autollenado');
+      el.style.display = 'block';
+      el.classList.toggle('error', esError);
+      el.textContent = texto;
     }
 
     function mostrarEstado(texto, esError = false) {
@@ -581,6 +662,7 @@
       document.getElementById('titulo-form-producto').textContent = 'Nuevo producto';
       document.getElementById('btn-guardar-producto').textContent = 'Guardar producto';
       document.getElementById('btn-cancelar-edicion').style.display = 'none';
+      cargarApiKeyGuardada();
     }
 
     async function eliminarProducto(id, nombre) {
@@ -734,11 +816,8 @@
             estadoCam.textContent = `Código detectado: ${codigoLimpio}`;
             await cerrarCamara();
             if (modoCamara === 'inventario') {
-              editandoId = null;
-              document.getElementById('btn-guardar-producto').textContent = 'Guardar producto';
-              document.getElementById('btn-cancelar-edicion').style.display = 'none';
               document.getElementById('codigo').value = codigoLimpio;
-              await autocompletarDesdeCodigo(codigoLimpio);
+              document.getElementById('nombre').focus();
             } else {
               await procesarCodigoEscaneado(codigoLimpio);
             }
@@ -803,6 +882,7 @@
         if (error) return alert('Error al guardar: ' + error.message);
         e.target.reset();
         document.getElementById('minimo').value = 5;
+        cargarApiKeyGuardada();
         await cargarProductos(data?.id || null);
       }
     });
@@ -849,6 +929,7 @@
       await cargarProductos(prod.id);
     }
 
+    cargarApiKeyGuardada();
     cargarProductos();
   </script>
 </body>
