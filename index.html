@@ -178,7 +178,7 @@
       overflow: hidden;
       border: 1px solid var(--accent);
       background: #000;
-      max-width: 420px;
+      max-width: 480px;
     }
 
     .btn-primary {
@@ -276,6 +276,12 @@
       border-radius: 10px;
       background: rgba(244, 63, 94, 0.12);
       border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .cam-hint {
+      margin: 10px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
   </style>
 </head>
@@ -376,6 +382,7 @@
         <button type="button" class="btn-danger" onclick="cerrarCamara()">Cerrar cámara</button>
       </div>
       <div id="reader-container"></div>
+      <p id="estado-camara" class="cam-hint">Alinea el código de barras dentro del recuadro (15–25 cm, buena luz, sin reflejos).</p>
     </div>
   </div>
 
@@ -387,6 +394,7 @@
     let productosCache = [];
     let html5QrCode = null;
     let modoCamara = 'caja';
+    let transicionandoCamara = false;
 
     const CATALOGO_PIFO = [
       { codigo_barras: 'PIFO-001', nombre: 'Arroz flor 1 kg', categoria: 'víveres', precio_compra: 1.30, precio_venta: 1.60, stock_actual: 25, stock_minimo: 6 },
@@ -514,41 +522,72 @@
     });
 
     async function abrirCamara(modo) {
+      if (transicionandoCamara) return;
+      transicionandoCamara = true;
+
       modoCamara = modo;
       const modal = document.getElementById('modal-camara');
+      const estadoCam = document.getElementById('estado-camara');
       modal.style.display = 'block';
+      estadoCam.textContent = 'Iniciando cámara... alinea el código de barras dentro del recuadro.';
 
       if (!html5QrCode) {
         html5QrCode = new Html5Qrcode('reader-container');
       }
 
+      const configCamara = {
+        fps: 15,
+        qrbox: { width: 320, height: 120 },
+        formatsToSupport: typeof Html5QrcodeSupportedFormats !== 'undefined' ? [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.QR_CODE
+        ] : undefined
+      };
+
       try {
+        if (html5QrCode.isScanning) {
+          await html5QrCode.stop();
+        }
         await html5QrCode.start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 250, height: 150 } },
+          configCamara,
           async (decodedText) => {
+            const codigoLimpio = decodedText.trim();
+            estadoCam.textContent = `Código detectado: ${codigoLimpio}`;
             await cerrarCamara();
             if (modoCamara === 'inventario') {
-              document.getElementById('codigo').value = decodedText.trim();
+              document.getElementById('codigo').value = codigoLimpio;
               document.getElementById('nombre').focus();
             } else {
-              await procesarCodigoEscaneado(decodedText);
+              await procesarCodigoEscaneado(codigoLimpio);
             }
           }
         );
       } catch (err) {
         modal.style.display = 'none';
         alert('No se pudo abrir la cámara. Asegúrate de dar permisos de cámara o usa una pistola USB. Detalle: ' + err);
+      } finally {
+        transicionandoCamara = false;
       }
     }
 
     async function cerrarCamara() {
+      if (transicionandoCamara) return;
+      transicionandoCamara = true;
+
       const modal = document.getElementById('modal-camara');
-      modal.style.display = 'none';
-      if (html5QrCode && html5QrCode.isScanning) {
-        try {
+      try {
+        if (html5QrCode && html5QrCode.isScanning) {
           await html5QrCode.stop();
-        } catch (e) {}
+        }
+      } catch (e) {
+      } finally {
+        modal.style.display = 'none';
+        transicionandoCamara = false;
       }
     }
 
