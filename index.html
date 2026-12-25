@@ -10,10 +10,12 @@
   <style>
     :root {
       --bg: #070b14;
-      --surface: rgba(16, 24, 40, 0.78);
+      --surface: rgba(16, 24, 40, 0.82);
+      --surface-2: rgba(15, 23, 42, 0.72);
       --border: rgba(56, 189, 248, 0.22);
       --accent: #38bdf8;
       --accent-2: #10b981;
+      --warn: #f59e0b;
       --danger: #f43f5e;
       --text: #e2e8f0;
       --muted: #94a3b8;
@@ -23,16 +25,16 @@
     body {
       font-family: 'Inter', sans-serif;
       margin: 0;
-      padding: 24px 16px 48px;
+      padding: 24px 16px 56px;
       color: var(--text);
       background:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.12), transparent 35%),
+        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.14), transparent 38%),
         var(--bg);
       min-height: 100vh;
     }
 
-    .container { max-width: 1080px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -40,7 +42,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     h1 {
@@ -65,21 +67,22 @@
 
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
 
     .kpi {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       backdrop-filter: blur(12px);
     }
 
-    .kpi span { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi strong { display: block; font-size: 1.55rem; margin-top: 6px; font-family: 'Orbitron', sans-serif; }
+    .kpi span { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi strong { display: block; font-size: 1.45rem; margin-top: 6px; font-family: 'Orbitron', sans-serif; }
+    .kpi.ganancia strong { color: var(--accent-2); }
     .kpi.alerta strong { color: var(--danger); }
 
     .tabs {
@@ -90,7 +93,7 @@
     }
 
     .tabs button {
-      padding: 11px 20px;
+      padding: 11px 18px;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -115,7 +118,7 @@
       border: 1px solid var(--border);
       backdrop-filter: blur(14px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-      animation: fadeIn 0.25s ease;
+      animation: fadeIn 0.22s ease;
     }
 
     @keyframes fadeIn {
@@ -123,14 +126,16 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    h2 { margin-top: 0; font-size: 1.15rem; color: #fff; }
+    h2, h3 { margin-top: 0; color: #fff; }
+    h2 { font-size: 1.15rem; }
+    h3 { font-size: 1rem; margin-bottom: 10px; }
 
     .ia-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-      background: rgba(15, 23, 42, 0.65);
+      background: var(--surface-2);
       border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 10px;
       padding: 10px 12px;
@@ -159,24 +164,25 @@
       align-items: center;
     }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       color: #fff;
       font-size: 0.92rem;
       outline: none;
+      font-family: inherit;
     }
 
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
     }
 
     .scanner-box {
-      background: rgba(15, 23, 42, 0.65);
+      background: var(--surface-2);
       border: 1px dashed rgba(56, 189, 248, 0.45);
       border-radius: 12px;
       padding: 14px;
@@ -260,24 +266,55 @@
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { border-bottom: 1px solid rgba(148, 163, 184, 0.15); padding: 11px 10px; text-align: left; }
-    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    th, td { border-bottom: 1px solid rgba(148, 163, 184, 0.15); padding: 10px; text-align: left; }
+    th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     tr:hover td { background: rgba(56, 189, 248, 0.05); }
 
     .acciones-cell { display: flex; gap: 6px; flex-wrap: wrap; }
-
     .bajo { color: var(--danger); font-weight: 700; }
     .ok { color: var(--accent-2); font-weight: 600; }
 
-    .pos-grid {
+    .pos-add-grid {
       display: grid;
-      grid-template-columns: 2fr 1fr auto;
-      gap: 12px;
+      grid-template-columns: 2.2fr 0.8fr auto;
+      gap: 10px;
       align-items: center;
+      margin-bottom: 14px;
     }
 
-    @media (max-width: 640px) {
-      .pos-grid { grid-template-columns: 1fr; }
+    .cobro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      align-items: end;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    .cobro-grid label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .vuelto-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .pos-add-grid { grid-template-columns: 1fr; }
     }
 
     #estado-venta, #estado-autollenado {
@@ -307,12 +344,26 @@
       color: #7dd3fc;
     }
 
-    #lista-alertas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    #lista-alertas { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
     #lista-alertas li {
       padding: 12px 14px;
       border-radius: 10px;
       background: rgba(244, 63, 94, 0.12);
       border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .subcard {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
     }
 
     .cam-hint {
@@ -326,20 +377,28 @@
   <div class="container">
     <header>
       <h1>TIENDA VIVERESÍA</h1>
-      <span class="badge-loc">● Pifo, Quito // POS + Foto IA</span>
+      <span class="badge-loc">● Pifo, Quito // POS + Foto IA + Carrito</span>
     </header>
 
     <div class="kpis">
       <div class="kpi">
-        <span>Productos registrados</span>
+        <span>Productos</span>
         <strong id="kpi-total">0</strong>
       </div>
       <div class="kpi">
-        <span>Valor en inventario</span>
+        <span>Valor inventario</span>
         <strong id="kpi-valor">$0.00</strong>
       </div>
+      <div class="kpi">
+        <span>Ventas hoy</span>
+        <strong id="kpi-ventas-hoy">$0.00</strong>
+      </div>
+      <div class="kpi ganancia">
+        <span>Ganancia est. hoy</span>
+        <strong id="kpi-ganancia-hoy">$0.00</strong>
+      </div>
       <div class="kpi alerta">
-        <span>Alertas de stock bajo</span>
+        <span>Alertas stock</span>
         <strong id="kpi-alertas">0</strong>
       </div>
     </div>
@@ -354,7 +413,7 @@
       <h2 id="titulo-form-producto">Nuevo producto</h2>
 
       <div class="ia-bar">
-        <input id="gemini-key" type="password" placeholder="API Key gratis de Google AI Studio (se guarda solo en este celular)" />
+        <input id="gemini-key" type="password" placeholder="API Key gratis de Google AI Studio (solo en este celular)" />
         <button type="button" class="btn-secondary" onclick="guardarApiKey()">Guardar clave</button>
         <button type="button" id="btn-foto-ia" class="btn-primary" onclick="dispararFotoIA()">📸 Foto IA (Quito)</button>
         <input id="input-foto-ia" type="file" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoIA(event)" />
@@ -390,9 +449,10 @@
               <th>Producto</th>
               <th>Categoría</th>
               <th>Código</th>
+              <th>Compra</th>
               <th>Venta</th>
               <th>Stock</th>
-              <th>Mínimo</th>
+              <th>Mín.</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -402,28 +462,84 @@
     </section>
 
     <section id="vista-caja" class="card" style="display:none;">
-      <h2>Caja rápida (POS)</h2>
+      <h2>Caja rápida (POS) — Carrito</h2>
 
       <div class="scanner-box">
-        <label for="scan-input">Escáner de código de barras (Pistola USB o Cámara)</label>
+        <label for="scan-input">Escáner rápido (agrega directo al carrito con Enter o cámara)</label>
         <div class="input-group">
           <input id="scan-input" type="text" placeholder="Escanea aquí y presiona Enter..." autocomplete="off" />
           <button type="button" class="btn-secondary" onclick="abrirCamara('caja')">📷 Usar cámara</button>
         </div>
       </div>
 
-      <div class="pos-grid">
+      <div class="pos-add-grid">
         <select id="select-producto"></select>
         <input id="cantidad-venta" type="number" min="1" value="1" />
-        <button type="button" class="btn-primary" onclick="registrarVenta()">Cobrar y descontar</button>
+        <button type="button" class="btn-secondary" onclick="agregarAlCarritoDesdeSelect()">+ Agregar al carrito</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cant.</th>
+              <th>Unit.</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-carrito"></tbody>
+        </table>
+      </div>
+
+      <div class="cobro-grid">
+        <div>
+          <label for="metodo-pago">Método de pago</label>
+          <select id="metodo-pago" onchange="toggleClienteFiado()">
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="fiado">Fiado</option>
+          </select>
+        </div>
+        <div id="wrap-cliente-fiado" style="display:none;">
+          <label for="cliente-fiado">Cliente (fiado)</label>
+          <input id="cliente-fiado" type="text" placeholder="Ej. María / Vecino pasaje" />
+        </div>
+        <div>
+          <label for="monto-recibido">Recibido ($)</label>
+          <input id="monto-recibido" type="number" step="0.01" min="0" placeholder="0.00" oninput="actualizarVuelto()" />
+        </div>
+        <div>
+          <label>Total / Vuelto</label>
+          <div id="vuelto-display" class="vuelto-box">Total: $0.00 | Vuelto: $0.00</div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-primary" onclick="cobrarCarrito()">Cobrar y descontar</button>
+          <button type="button" class="btn-danger" onclick="vaciarCarrito()">Vaciar</button>
+        </div>
       </div>
 
       <div id="estado-venta"></div>
     </section>
 
     <section id="vista-alertas" class="card" style="display:none;">
-      <h2>Productos por reponer</h2>
+      <div class="toolbar" style="margin-top:0;">
+        <h2 style="margin:0;">Productos por reponer</h2>
+        <button type="button" class="btn-primary" onclick="copiarPedidoWhatsApp()">Copiar pedido WhatsApp</button>
+      </div>
       <ul id="lista-alertas"></ul>
+
+      <div class="split-grid">
+        <div class="subcard">
+          <h3>Vista previa pedido proveedor</h3>
+          <textarea id="texto-pedido-wa" rows="6" readonly></textarea>
+        </div>
+        <div class="subcard">
+          <h3>Fiados / Cuentas por cobrar (local)</h3>
+          <div id="lista-fiados"></div>
+        </div>
+      </div>
     </section>
 
     <div id="modal-camara" class="card" style="display:none; margin-top: 16px;">
@@ -441,9 +557,12 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_OjUacUTsIug8MjnL0y9d4A_7mJr9sjT';
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
     const STORAGE_KEY_GEMINI = 'viveresia_gemini_key';
+    const STORAGE_KEY_FIADOS = 'viveresia_fiados_v1';
+    const STORAGE_KEY_GANANCIA_DIA = 'viveresia_ganancia_dia_v1';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let productosCache = [];
+    let carrito = [];
     let html5QrCode = null;
     let modoCamara = 'caja';
     let transicionandoCamara = false;
@@ -468,11 +587,21 @@
       { codigo_barras: 'PIFO-016', nombre: 'Jabón de baño unidad', categoria: 'cuidado personal', precio_compra: 0.60, precio_venta: 0.85, stock_actual: 20, stock_minimo: 5 }
     ];
 
+    function hoyKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function cargarApiKeyGuardada() {
       const guardada = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
-      if (guardada) {
-        document.getElementById('gemini-key').value = guardada;
-      }
+      if (guardada) document.getElementById('gemini-key').value = guardada;
     }
 
     function guardarApiKey() {
@@ -508,8 +637,7 @@
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-            resolve(dataUrl.split(',')[1]);
+            resolve(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -533,15 +661,15 @@
       const btn = document.getElementById('btn-foto-ia');
       btn.disabled = true;
       btn.textContent = 'Analizando...';
-      mostrarAutollenado('Identificando producto y estimando precios en Quito, Ecuador...', false);
+      mostrarAutollenado('Identificando producto y precios de referencia en Quito, Ecuador...', false);
 
       try {
         const base64Data = await comprimirImagenBase64(file);
         const prompt = [
-          'Eres un asistente de inventario para una tienda de víveres y abarrotes en Quito / Pifo, Ecuador (USD).',
-          'Analiza la foto del producto y responde ÚNICAMENTE con un JSON válido (sin markdown ni texto extra) con estas claves:',
-          '{"nombre":"marca + producto + presentación","categoria":"víveres|lácteos|bebidas|enlatados|snacks|limpieza|cuidado personal|general","precio_compra_estimado":0.00,"precio_venta_estimado":0.00,"stock_minimo":5}',
-          'Usa precios de referencia realistas de distribuidora y detalle en Quito.'
+          'Eres un asistente de inventario para una tienda de víveres en Quito / Pifo, Ecuador (USD).',
+          'Analiza la foto del producto y responde ÚNICAMENTE con un JSON válido (sin markdown) con estas claves:',
+          '{"nombre":"marca + producto + presentación","categoria":"víveres|lácteos|bebidas|enlatados|snacks|limpieza|cuidado personal|general","codigo_barras":null,"precio_compra_estimado":0.00,"precio_venta_estimado":0.00,"stock_minimo":5}',
+          'Solo incluye codigo_barras si es claramente legible en la imagen.'
         ].join(' ');
 
         const res = await fetch(
@@ -562,18 +690,18 @@
         );
 
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
 
         const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const limpio = texto.replace(/```json|```/gi, '').trim();
-        const parsed = JSON.parse(limpio);
+        const parsed = JSON.parse(texto.replace(/```json|```/gi, '').trim());
 
         editandoId = null;
         document.getElementById('btn-guardar-producto').textContent = 'Guardar producto';
         document.getElementById('btn-cancelar-edicion').style.display = 'none';
 
+        if (parsed.codigo_barras && !document.getElementById('codigo').value) {
+          document.getElementById('codigo').value = String(parsed.codigo_barras).trim();
+        }
         if (parsed.nombre) document.getElementById('nombre').value = parsed.nombre;
         if (parsed.categoria) document.getElementById('categoria').value = parsed.categoria;
         if (Number.isFinite(Number(parsed.precio_compra_estimado))) {
@@ -585,13 +713,10 @@
         if (Number.isFinite(Number(parsed.stock_minimo))) {
           document.getElementById('minimo').value = Number(parsed.stock_minimo);
         }
-        if (!document.getElementById('stock').value) {
-          document.getElementById('stock').value = 10;
-        }
 
         document.getElementById('stock').focus();
         mostrarAutollenado(
-          `Listo: "${parsed.nombre || 'Producto'}" (${parsed.categoria || 'general'}) con precios estimados de Quito. Confirma el stock manual y guarda.`,
+          `Listo: "${parsed.nombre || 'Producto'}" (${parsed.categoria || 'general'}). Confirma el stock manual y guarda.`,
           false
         );
       } catch (err) {
@@ -600,14 +725,6 @@
         btn.disabled = false;
         btn.textContent = '📸 Foto IA (Quito)';
       }
-    }
-
-    function escaparHtml(texto) {
-      return String(texto ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
     }
 
     function mostrarAutollenado(texto, esError = false) {
@@ -634,6 +751,7 @@
       } else {
         cerrarCamara();
       }
+      if (vista === 'alertas') renderizarFiados();
     }
 
     function cargarEnFormulario(id) {
@@ -652,7 +770,6 @@
       document.getElementById('titulo-form-producto').textContent = `Editando: ${p.nombre}`;
       document.getElementById('btn-guardar-producto').textContent = 'Actualizar producto';
       document.getElementById('btn-cancelar-edicion').style.display = 'inline-block';
-      document.getElementById('nombre').focus();
       document.getElementById('vista-inventario').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -667,15 +784,10 @@
     }
 
     async function eliminarProducto(id, nombre) {
-      const confirmar = confirm(`¿Eliminar "${nombre}" del inventario?`);
-      if (!confirmar) return;
-
+      if (!confirm(`¿Eliminar "${nombre}" del inventario?`)) return;
       const { error } = await db.from('productos').delete().eq('id', id);
       if (error) return alert('Error al eliminar: ' + error.message);
-
-      if (String(editandoId) === String(id)) {
-        cancelarEdicion();
-      }
+      if (String(editandoId) === String(id)) cancelarEdicion();
       await cargarProductos();
     }
 
@@ -698,6 +810,7 @@
             <td><strong>${escaparHtml(p.nombre)}</strong></td>
             <td>${escaparHtml(p.categoria || 'general')}</td>
             <td>${escaparHtml(p.codigo_barras || '-')}</td>
+            <td>$${Number(p.precio_compra || 0).toFixed(2)}</td>
             <td>$${Number(p.precio_venta).toFixed(2)}</td>
             <td class="${esBajo ? 'bajo' : 'ok'}">${p.stock_actual}</td>
             <td>${p.stock_minimo}</td>
@@ -707,6 +820,264 @@
             </td>
           </tr>`;
         });
+    }
+
+    function leerGananciaLocalHoy() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_GANANCIA_DIA) || '{}');
+        return raw.fecha === hoyKey() ? Number(raw.ganancia || 0) : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function sumarGananciaLocalHoy(monto) {
+      const actual = leerGananciaLocalHoy();
+      localStorage.setItem(STORAGE_KEY_GANANCIA_DIA, JSON.stringify({
+        fecha: hoyKey(),
+        ganancia: actual + Number(monto || 0)
+      }));
+    }
+
+    async function cargarMetricasHoy() {
+      const inicioDia = `${hoyKey()}T00:00:00.000Z`;
+      let ventasHoy = 0;
+      let gananciaHoy = leerGananciaLocalHoy();
+
+      try {
+        const { data: ventas } = await db
+          .from('ventas')
+          .select('id, total, created_at')
+          .gte('created_at', inicioDia);
+
+        if (Array.isArray(ventas) && ventas.length) {
+          ventasHoy = ventas.reduce((acc, v) => acc + Number(v.total || 0), 0);
+          const ids = ventas.map(v => v.id);
+          const { data: detalles } = await db
+            .from('detalle_ventas')
+            .select('producto_id, cantidad, precio_unitario, subtotal')
+            .in('venta_id', ids);
+
+          if (Array.isArray(detalles) && detalles.length) {
+            const mapaCompra = new Map(productosCache.map(p => [String(p.id), Number(p.precio_compra || 0)]));
+            gananciaHoy = detalles.reduce((acc, d) => {
+              const compra = mapaCompra.get(String(d.producto_id)) ?? 0;
+              const subtotal = Number(d.subtotal ?? Number(d.precio_unitario || 0) * Number(d.cantidad || 0));
+              return acc + (subtotal - compra * Number(d.cantidad || 0));
+            }, 0);
+          }
+        }
+      } catch {
+      }
+
+      document.getElementById('kpi-ventas-hoy').textContent = '$' + ventasHoy.toFixed(2);
+      document.getElementById('kpi-ganancia-hoy').textContent = '$' + gananciaHoy.toFixed(2);
+    }
+
+    function actualizarPedidoWhatsApp(bajos) {
+      const area = document.getElementById('texto-pedido-wa');
+      if (!bajos.length) {
+        area.value = 'Tienda Viveresía (Pifo): Sin productos por reponer hoy.';
+        return;
+      }
+      const lineas = bajos.map(p => {
+        const sugerido = Math.max(Number(p.stock_minimo || 5) * 2 - Number(p.stock_actual || 0), 5);
+        return `- ${p.nombre}: pedir ${sugerido} u. (stock actual: ${p.stock_actual}, mín: ${p.stock_minimo})`;
+      });
+      area.value = `Pedido Tienda Viveresía (Pifo):\n${lineas.join('\n')}`;
+    }
+
+    async function copiarPedidoWhatsApp() {
+      const texto = document.getElementById('texto-pedido-wa').value.trim();
+      if (!texto) return;
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert('Pedido copiado al portapapeles para pegar en WhatsApp.');
+      } catch {
+        alert('Selecciona y copia el texto del recuadro de vista previa.');
+      }
+    }
+
+    function leerFiados() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_FIADOS) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarFiados(lista) {
+      localStorage.setItem(STORAGE_KEY_FIADOS, JSON.stringify(lista));
+    }
+
+    function renderizarFiados() {
+      const cont = document.getElementById('lista-fiados');
+      const fiados = leerFiados();
+      if (!fiados.length) {
+        cont.innerHTML = '<p class="cam-hint">Sin fiados pendientes.</p>';
+        return;
+      }
+      cont.innerHTML = fiados.map(f => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid rgba(148,163,184,0.15);">
+          <div>
+            <strong>${escaparHtml(f.cliente)}</strong> — $${Number(f.total).toFixed(2)}
+            <div class="cam-hint">${escaparHtml(f.resumen)}</div>
+          </div>
+          <button type="button" class="btn-secondary" onclick="marcarFiadoPagado('${f.id}')">Pagado</button>
+        </div>
+      `).join('');
+    }
+
+    function marcarFiadoPagado(id) {
+      const lista = leerFiados().filter(f => String(f.id) !== String(id));
+      guardarFiados(lista);
+      renderizarFiados();
+    }
+
+    function toggleClienteFiado() {
+      const esFiado = document.getElementById('metodo-pago').value === 'fiado';
+      document.getElementById('wrap-cliente-fiado').style.display = esFiado ? 'block' : 'none';
+    }
+
+    function totalCarrito() {
+      return carrito.reduce((acc, item) => acc + Number(item.precio_venta) * Number(item.cantidad), 0);
+    }
+
+    function actualizarVuelto() {
+      const total = totalCarrito();
+      const recibido = Number(document.getElementById('monto-recibido').value || 0);
+      const vuelto = Math.max(0, recibido - total);
+      document.getElementById('vuelto-display').textContent =
+        `Total: $${total.toFixed(2)} | Vuelto: $${vuelto.toFixed(2)}`;
+    }
+
+    function renderizarCarrito() {
+      const tbody = document.getElementById('tabla-carrito');
+      if (!carrito.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="cam-hint">Escanea o agrega productos para armar el cobro.</td></tr>';
+        actualizarVuelto();
+        return;
+      }
+
+      tbody.innerHTML = carrito.map((item, idx) => {
+        const sub = Number(item.precio_venta) * Number(item.cantidad);
+        return `<tr>
+          <td><strong>${escaparHtml(item.nombre)}</strong></td>
+          <td>${item.cantidad}</td>
+          <td>$${Number(item.precio_venta).toFixed(2)}</td>
+          <td>$${sub.toFixed(2)}</td>
+          <td><button type="button" class="btn-danger" onclick="quitarDelCarrito(${idx})">✕</button></td>
+        </tr>`;
+      }).join('');
+      actualizarVuelto();
+    }
+
+    function agregarProductoAlCarrito(prod, cantidad = 1) {
+      const cant = Math.max(1, Number(cantidad || 1));
+      const existente = carrito.find(i => String(i.id) === String(prod.id));
+      if (existente) {
+        existente.cantidad += cant;
+      } else {
+        carrito.push({
+          id: prod.id,
+          nombre: prod.nombre,
+          precio_venta: Number(prod.precio_venta),
+          precio_compra: Number(prod.precio_compra || 0),
+          cantidad: cant
+        });
+      }
+      renderizarCarrito();
+    }
+
+    function agregarAlCarritoDesdeSelect() {
+      const id = document.getElementById('select-producto').value;
+      const cant = Number(document.getElementById('cantidad-venta').value || 1);
+      const prod = productosCache.find(p => String(p.id) === String(id));
+      if (!prod) return mostrarEstado('Selecciona un producto válido.', true);
+      agregarProductoAlCarrito(prod, cant);
+      document.getElementById('cantidad-venta').value = 1;
+    }
+
+    function quitarDelCarrito(idx) {
+      carrito.splice(idx, 1);
+      renderizarCarrito();
+    }
+
+    function vaciarCarrito() {
+      carrito = [];
+      document.getElementById('monto-recibido').value = '';
+      renderizarCarrito();
+    }
+
+    async function cobrarCarrito() {
+      if (!carrito.length) {
+        mostrarEstado('Agrega al menos un producto al carrito antes de cobrar.', true);
+        return;
+      }
+
+      const metodo = document.getElementById('metodo-pago').value;
+      const clienteFiado = document.getElementById('cliente-fiado').value.trim();
+      if (metodo === 'fiado' && !clienteFiado) {
+        mostrarEstado('Escribe el nombre del cliente para registrar el fiado.', true);
+        return;
+      }
+
+      const total = totalCarrito();
+      const recibido = Number(document.getElementById('monto-recibido').value || 0);
+      if (metodo === 'efectivo' && recibido > 0 && recibido < total) {
+        mostrarEstado('El monto recibido es menor al total.', true);
+        return;
+      }
+
+      const { data: venta, error: errVenta } = await db
+        .from('ventas')
+        .insert({ total, metodo_pago: metodo })
+        .select()
+        .single();
+      if (errVenta) return mostrarEstado('Error en venta: ' + errVenta.message, true);
+
+      let gananciaVenta = 0;
+      for (const item of carrito) {
+        const subtotal = Number(item.precio_venta) * Number(item.cantidad);
+        gananciaVenta += subtotal - Number(item.precio_compra || 0) * Number(item.cantidad);
+
+        const { error: errDetalle } = await db.from('detalle_ventas').insert({
+          venta_id: venta.id,
+          producto_id: item.id,
+          cantidad: item.cantidad,
+          precio_unitario: item.precio_venta,
+          subtotal
+        });
+        if (errDetalle) return mostrarEstado('Error en detalle: ' + errDetalle.message, true);
+
+        const prodActual = productosCache.find(p => String(p.id) === String(item.id));
+        const nuevoStock = Math.max(0, Number(prodActual?.stock_actual ?? 0) - Number(item.cantidad));
+        const { error: errStock } = await db
+          .from('productos')
+          .update({ stock_actual: nuevoStock })
+          .eq('id', item.id);
+        if (errStock) return mostrarEstado('Error actualizando stock: ' + errStock.message, true);
+      }
+
+      sumarGananciaLocalHoy(gananciaVenta);
+
+      if (metodo === 'fiado') {
+        const lista = leerFiados();
+        lista.unshift({
+          id: Date.now(),
+          cliente: clienteFiado,
+          total,
+          resumen: carrito.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')
+        });
+        guardarFiados(lista);
+        document.getElementById('cliente-fiado').value = '';
+      }
+
+      const vuelto = metodo === 'efectivo' && recibido > 0 ? (recibido - total) : 0;
+      const ultimoId = carrito[carrito.length - 1]?.id || null;
+      vaciarCarrito();
+      mostrarEstado(`Cobrado $${total.toFixed(2)} (${metodo})${vuelto > 0 ? ` — Vuelto: $${vuelto.toFixed(2)}` : ''}.`);
+      await cargarProductos(ultimoId);
     }
 
     async function cargarProductos(seleccionarId = null) {
@@ -722,7 +1093,7 @@
       alertas.innerHTML = '';
 
       let valorTotal = 0;
-      let totalAlertas = 0;
+      const bajos = [];
 
       if (!productosCache.length) {
         select.innerHTML = '<option value="">Sin productos cargados</option>';
@@ -733,7 +1104,7 @@
         valorTotal += Number(p.precio_venta) * Number(p.stock_actual);
         select.innerHTML += `<option value="${p.id}">${escaparHtml(p.nombre)} — $${Number(p.precio_venta).toFixed(2)} (Stock: ${p.stock_actual})</option>`;
         if (esBajo) {
-          totalAlertas++;
+          bajos.push(p);
           alertas.innerHTML += `<li><strong>${escaparHtml(p.nombre)}</strong>: quedan <b>${p.stock_actual}</b> unidades (mínimo ${p.stock_minimo})</li>`;
         }
       });
@@ -742,15 +1113,19 @@
         select.value = idObjetivo;
       }
 
-      if (!totalAlertas) {
+      if (!bajos.length) {
         alertas.innerHTML = '<li style="background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.35);">Todo el stock está por encima del mínimo.</li>';
       }
 
+      actualizarPedidoWhatsApp(bajos);
+
       document.getElementById('kpi-total').textContent = productosCache.length;
       document.getElementById('kpi-valor').textContent = '$' + valorTotal.toFixed(2);
-      document.getElementById('kpi-alertas').textContent = totalAlertas;
+      document.getElementById('kpi-alertas').textContent = bajos.length;
 
       renderizarInventario();
+      renderizarCarrito();
+      await cargarMetricasHoy();
     }
 
     async function procesarCodigoEscaneado(codigoRaw) {
@@ -764,7 +1139,10 @@
       }
 
       document.getElementById('select-producto').value = prod.id;
-      await registrarVenta(prod.id);
+      const cant = Number(document.getElementById('cantidad-venta').value || 1);
+      agregarProductoAlCarrito(prod, cant);
+      document.getElementById('cantidad-venta').value = 1;
+      mostrarEstado(`Agregado al carrito: ${cant} x ${prod.nombre}.`);
     }
 
     document.getElementById('scan-input').addEventListener('keydown', async (e) => {
@@ -788,9 +1166,7 @@
       modal.style.display = 'block';
       estadoCam.textContent = 'Iniciando cámara... alinea el código de barras dentro del recuadro.';
 
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode('reader-container');
-      }
+      if (!html5QrCode) html5QrCode = new Html5Qrcode('reader-container');
 
       const configCamara = {
         fps: 15,
@@ -806,9 +1182,7 @@
       };
 
       try {
-        if (html5QrCode.isScanning) {
-          await html5QrCode.stop();
-        }
+        if (html5QrCode.isScanning) await html5QrCode.stop();
         await html5QrCode.start(
           { facingMode: 'environment' },
           configCamara,
@@ -826,7 +1200,7 @@
         );
       } catch (err) {
         modal.style.display = 'none';
-        alert('No se pudo abrir la cámara. Asegúrate de dar permisos de cámara o usa una pistola USB. Detalle: ' + err);
+        alert('No se pudo abrir la cámara. Revisa permisos o usa pistola USB. Detalle: ' + err);
       } finally {
         transicionandoCamara = false;
       }
@@ -835,13 +1209,10 @@
     async function cerrarCamara() {
       if (transicionandoCamara) return;
       transicionandoCamara = true;
-
       const modal = document.getElementById('modal-camara');
       try {
-        if (html5QrCode && html5QrCode.isScanning) {
-          await html5QrCode.stop();
-        }
-      } catch (e) {
+        if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+      } catch {
       } finally {
         modal.style.display = 'none';
         transicionandoCamara = false;
@@ -888,49 +1259,8 @@
       }
     });
 
-    async function registrarVenta(idForzado = null) {
-      const productoId = idForzado || document.getElementById('select-producto').value;
-      const cantidad = Number(document.getElementById('cantidad-venta').value);
-      const prod = productosCache.find(p => String(p.id) === String(productoId));
-
-      if (!prod) {
-        mostrarEstado('Selecciona un producto válido primero.', true);
-        return;
-      }
-      if (!Number.isFinite(cantidad) || cantidad <= 0) {
-        mostrarEstado('Ingresa una cantidad mayor a 0.', true);
-        return;
-      }
-
-      const total = Number(prod.precio_venta) * cantidad;
-      const { data: venta, error: errVenta } = await db
-        .from('ventas')
-        .insert({ total, metodo_pago: 'efectivo' })
-        .select()
-        .single();
-      if (errVenta) return alert('Error en venta: ' + errVenta.message);
-
-      const { error: errDetalle } = await db.from('detalle_ventas').insert({
-        venta_id: venta.id,
-        producto_id: prod.id,
-        cantidad,
-        precio_unitario: prod.precio_venta,
-        subtotal: total
-      });
-      if (errDetalle) return alert('Error en detalle de venta: ' + errDetalle.message);
-
-      const nuevoStock = Math.max(0, prod.stock_actual - cantidad);
-      const { error: errStock } = await db
-        .from('productos')
-        .update({ stock_actual: nuevoStock })
-        .eq('id', prod.id);
-      if (errStock) return alert('Error actualizando stock: ' + errStock.message);
-
-      mostrarEstado(`Venta registrada: ${cantidad} x ${prod.nombre} ($${total.toFixed(2)}) — Nuevo stock: ${nuevoStock}`);
-      await cargarProductos(prod.id);
-    }
-
     cargarApiKeyGuardada();
+    renderizarFiados();
     cargarProductos();
   </script>
 </body>
