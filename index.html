@@ -294,7 +294,23 @@
       margin-top: 14px;
     }
 
-    .cobro-grid label {
+    .factura-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .factura-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .cobro-grid label, .factura-box label {
       display: block;
       font-size: 0.76rem;
       color: var(--muted);
@@ -310,7 +326,7 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
       color: #6ee7b7;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.96rem;
     }
 
     @media (max-width: 680px) {
@@ -377,7 +393,7 @@
   <div class="container">
     <header>
       <h1>TIENDA VIVERESÍA</h1>
-      <span class="badge-loc">● Pifo, Quito // POS + Foto IA + Carrito</span>
+      <span class="badge-loc">● Pifo, Quito // POS + Foto IA + Borrador Factura</span>
     </header>
 
     <div class="kpis">
@@ -495,6 +511,13 @@
 
       <div class="cobro-grid">
         <div>
+          <label for="tipo-comprobante">Comprobante</label>
+          <select id="tipo-comprobante" onchange="toggleDatosFactura()">
+            <option value="nota">Consumidor final / Nota interna</option>
+            <option value="factura_borrador">Factura (borrador para SRI)</option>
+          </select>
+        </div>
+        <div>
           <label for="metodo-pago">Método de pago</label>
           <select id="metodo-pago" onchange="toggleClienteFiado()">
             <option value="efectivo">Efectivo</option>
@@ -520,6 +543,29 @@
         </div>
       </div>
 
+      <div id="box-datos-factura" class="factura-box">
+        <strong>Datos de factura (borrador interno — no emite al SRI)</strong>
+        <div class="factura-grid">
+          <div>
+            <label for="fac-identificacion">RUC / Cédula</label>
+            <input id="fac-identificacion" type="text" placeholder="17XXXXXXXX o 17XXXXXXXX001" />
+          </div>
+          <div>
+            <label for="fac-razon">Razón social / Nombre</label>
+            <input id="fac-razon" type="text" placeholder="Nombre completo o empresa" />
+          </div>
+          <div>
+            <label for="fac-correo">Correo electrónico</label>
+            <input id="fac-correo" type="email" placeholder="cliente@correo.com" />
+          </div>
+          <div>
+            <label for="fac-direccion">Dirección</label>
+            <input id="fac-direccion" type="text" placeholder="Pifo / Quito" />
+          </div>
+        </div>
+        <p id="desglose-iva" class="cam-hint">Subtotal ref.: $0.00 | IVA 15% ref.: $0.00 | Total: $0.00</p>
+      </div>
+
       <div id="estado-venta"></div>
     </section>
 
@@ -540,6 +586,11 @@
           <div id="lista-fiados"></div>
         </div>
       </div>
+
+      <div class="subcard" style="margin-top:16px;">
+        <h3>Borradores de factura (para emitir en SRI / contador)</h3>
+        <div id="lista-facturas-borrador"></div>
+      </div>
     </section>
 
     <div id="modal-camara" class="card" style="display:none; margin-top: 16px;">
@@ -556,9 +607,11 @@
     const SUPABASE_URL = 'https://rckpiohvubvgsutafbpb.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OjUacUTsIug8MjnL0y9d4A_7mJr9sjT';
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const IVA_REF = 0.15;
     const STORAGE_KEY_GEMINI = 'viveresia_gemini_key';
     const STORAGE_KEY_FIADOS = 'viveresia_fiados_v1';
     const STORAGE_KEY_GANANCIA_DIA = 'viveresia_ganancia_dia_v1';
+    const STORAGE_KEY_FACTURAS_BORRADOR = 'viveresia_facturas_borrador_v1';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let productosCache = [];
@@ -751,7 +804,10 @@
       } else {
         cerrarCamara();
       }
-      if (vista === 'alertas') renderizarFiados();
+      if (vista === 'alertas') {
+        renderizarFiados();
+        renderizarFacturasBorrador();
+      }
     }
 
     function cargarEnFormulario(id) {
@@ -934,9 +990,80 @@
       renderizarFiados();
     }
 
+    function leerFacturasBorrador() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_FACTURAS_BORRADOR) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarFacturasBorrador(lista) {
+      localStorage.setItem(STORAGE_KEY_FACTURAS_BORRADOR, JSON.stringify(lista));
+    }
+
+    function renderizarFacturasBorrador() {
+      const cont = document.getElementById('lista-facturas-borrador');
+      const lista = leerFacturasBorrador();
+      if (!lista.length) {
+        cont.innerHTML = '<p class="cam-hint">Sin borradores de factura guardados.</p>';
+        return;
+      }
+      cont.innerHTML = lista.map(f => `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid rgba(148,163,184,0.15);">
+          <div>
+            <strong>${escaparHtml(f.identificacion)}</strong> — ${escaparHtml(f.razon)} ($${Number(f.total).toFixed(2)})
+            <div class="cam-hint">Sub ref: $${Number(f.subtotal).toFixed(2)} | IVA 15% ref: $${Number(f.iva).toFixed(2)} | ${escaparHtml(f.correo || 'sin correo')}</div>
+          </div>
+          <div class="acciones-cell">
+            <button type="button" class="btn-secondary" onclick="copiarBorradorFactura('${f.id}')">Copiar datos</button>
+            <button type="button" class="btn-danger" onclick="archivarBorradorFactura('${f.id}')">Archivar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function copiarBorradorFactura(id) {
+      const f = leerFacturasBorrador().find(item => String(item.id) === String(id));
+      if (!f) return;
+      const texto = [
+        `RUC/CI: ${f.identificacion}`,
+        `Razón social: ${f.razon}`,
+        `Correo: ${f.correo || '-'}`,
+        `Dirección: ${f.direccion || '-'}`,
+        `Subtotal ref: $${Number(f.subtotal).toFixed(2)}`,
+        `IVA 15% ref: $${Number(f.iva).toFixed(2)}`,
+        `Total: $${Number(f.total).toFixed(2)}`,
+        `Items: ${f.resumen}`
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert('Datos de factura copiados para emitir en el portal del SRI.');
+      } catch {
+        alert(texto);
+      }
+    }
+
+    function archivarBorradorFactura(id) {
+      const lista = leerFacturasBorrador().filter(f => String(f.id) !== String(id));
+      guardarFacturasBorrador(lista);
+      renderizarFacturasBorrador();
+    }
+
+    // Gancho listo para futura conexión a Supabase Edge Function (NO activo en prototipo)
+    async function enviarFacturaEdgeFunction(_payload) {
+      return { ok: false, motivo: 'Modo borrador local activo (sin conexión al SRI).' };
+    }
+
     function toggleClienteFiado() {
       const esFiado = document.getElementById('metodo-pago').value === 'fiado';
       document.getElementById('wrap-cliente-fiado').style.display = esFiado ? 'block' : 'none';
+    }
+
+    function toggleDatosFactura() {
+      const esFactura = document.getElementById('tipo-comprobante').value === 'factura_borrador';
+      document.getElementById('box-datos-factura').style.display = esFactura ? 'block' : 'none';
+      actualizarVuelto();
     }
 
     function totalCarrito() {
@@ -949,6 +1076,11 @@
       const vuelto = Math.max(0, recibido - total);
       document.getElementById('vuelto-display').textContent =
         `Total: $${total.toFixed(2)} | Vuelto: $${vuelto.toFixed(2)}`;
+
+      const subtotalRef = total / (1 + IVA_REF);
+      const ivaRef = total - subtotalRef;
+      document.getElementById('desglose-iva').textContent =
+        `Subtotal ref.: $${subtotalRef.toFixed(2)} | IVA 15% ref.: $${ivaRef.toFixed(2)} | Total: $${total.toFixed(2)}`;
     }
 
     function renderizarCarrito() {
@@ -1015,10 +1147,21 @@
         return;
       }
 
+      const tipoComprobante = document.getElementById('tipo-comprobante').value;
       const metodo = document.getElementById('metodo-pago').value;
       const clienteFiado = document.getElementById('cliente-fiado').value.trim();
       if (metodo === 'fiado' && !clienteFiado) {
         mostrarEstado('Escribe el nombre del cliente para registrar el fiado.', true);
+        return;
+      }
+
+      const identificacion = document.getElementById('fac-identificacion').value.trim();
+      const razon = document.getElementById('fac-razon').value.trim();
+      const correo = document.getElementById('fac-correo').value.trim();
+      const direccion = document.getElementById('fac-direccion').value.trim();
+
+      if (tipoComprobante === 'factura_borrador' && (!identificacion || !razon)) {
+        mostrarEstado('Completa al menos RUC/Cédula y Razón social para el borrador de factura.', true);
         return;
       }
 
@@ -1073,10 +1216,39 @@
         document.getElementById('cliente-fiado').value = '';
       }
 
+      let msgExtra = '';
+      if (tipoComprobante === 'factura_borrador') {
+        const subtotalRef = total / (1 + IVA_REF);
+        const ivaRef = total - subtotalRef;
+        const borrador = {
+          id: String(Date.now()),
+          venta_id: venta.id,
+          identificacion,
+          razon,
+          correo,
+          direccion,
+          subtotal: subtotalRef,
+          iva: ivaRef,
+          total,
+          resumen: carrito.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')
+        };
+        const listaFac = leerFacturasBorrador();
+        listaFac.unshift(borrador);
+        guardarFacturasBorrador(listaFac);
+        await enviarFacturaEdgeFunction(borrador);
+        document.getElementById('fac-identificacion').value = '';
+        document.getElementById('fac-razon').value = '';
+        document.getElementById('fac-correo').value = '';
+        document.getElementById('fac-direccion').value = '';
+        document.getElementById('tipo-comprobante').value = 'nota';
+        toggleDatosFactura();
+        msgExtra = ' — Borrador de factura guardado en Alertas y Pedidos.';
+      }
+
       const vuelto = metodo === 'efectivo' && recibido > 0 ? (recibido - total) : 0;
       const ultimoId = carrito[carrito.length - 1]?.id || null;
       vaciarCarrito();
-      mostrarEstado(`Cobrado $${total.toFixed(2)} (${metodo})${vuelto > 0 ? ` — Vuelto: $${vuelto.toFixed(2)}` : ''}.`);
+      mostrarEstado(`Cobrado $${total.toFixed(2)} (${metodo})${vuelto > 0 ? ` — Vuelto: $${vuelto.toFixed(2)}` : ''}${msgExtra}`);
       await cargarProductos(ultimoId);
     }
 
@@ -1261,6 +1433,7 @@
 
     cargarApiKeyGuardada();
     renderizarFiados();
+    renderizarFacturasBorrador();
     cargarProductos();
   </script>
 </body>
